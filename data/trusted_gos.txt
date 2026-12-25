@@ -1,0 +1,5 @@
+# Trusted G.O. numbers / domains for the L4 allowlist demo.
+# One deliberately-known entry (from the author's blind-10 suite) so judges
+# can see the "verified" path as well as the blocked path.
+24
+vswsonline.ap.gov.in

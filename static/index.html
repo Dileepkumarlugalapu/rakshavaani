@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RakshaVaani — రక్షావాణి</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--dim:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--accent:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;background:#111c33;padding:14px 16px;z-index:5;border-bottom:2px solid #334155}
+  h1{margin:0;font-size:26px} .sub{color:var(--dim);font-size:14px;margin-top:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:#0b1220;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:13px}
+  .chip b{color:var(--accent)}
+  main{max-width:760px;margin:0 auto;padding:16px}
+  section{background:var(--card);border-radius:16px;padding:18px;margin:14px 0}
+  h2{margin:0 0 6px;font-size:21px} .hint{color:var(--dim);font-size:14px;margin-bottom:12px}
+  button{font-size:18px;font-weight:700;border:0;border-radius:12px;padding:14px 18px;margin:6px 6px 6px 0;cursor:pointer;background:var(--accent);color:#082f49;min-height:56px}
+  button.secondary{background:#334155;color:var(--ink)}
+  button.danger{background:var(--bad);color:#fff}
+  button.good{background:var(--ok);color:#052e16}
+  button:disabled{opacity:.45}
+  textarea,input[type=text]{width:100%;font-size:17px;border-radius:12px;border:2px solid #475569;background:#0b1220;color:var(--ink);padding:12px;min-height:64px}
+  .medcard{border:2px solid #334155;border-radius:14px;padding:12px;margin:10px 0;background:#0b1220}
+  .slotbig{font-size:34px;margin:4px 8px 0 0}
+  .slotlabel{font-size:18px;font-weight:700}
+  .receipt{background:#052e16;border:2px solid var(--ok);border-radius:12px;padding:12px;margin-top:10px;font-size:16px}
+  .badbox{background:#450a0a;border:2px solid var(--bad);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap}
+  .okbox{background:#052e16;border:2px solid var(--ok);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap}
+  .raw{border:2px dashed var(--warn);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;background:#1c1206}
+  code{word-break:break-all;color:var(--accent)}
+  .small{font-size:13px;color:var(--dim)}
+  .row{display:flex;flex-wrap:wrap;align-items:center}
+  .toggle{font-size:16px;background:#334155;color:var(--ink)}
+  .toggle.on{background:var(--warn);color:#451a03}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ రక్షావాణి · RakshaVaani</h1>
+  <div class="sub">చదవలేని వారి కోసం — వాయిస్ మాత్రమే చాలు · No-read voice guardian for elderly &amp; low-literacy India</div>
+  <div class="chips" id="statusChips"><span class="chip">loading status…</span></div>
+  <div style="margin-top:8px">
+    <button id="offlineBtn" class="toggle">📴 Offline mode: OFF</button>
+    <span class="small">OFFLINE = local guard templates only, 0 bytes to cloud (Anvaya router)</span>
+  </div>
+</header>
+<main>
+
+  <!-- 1 ── Prescription read-aloud + teach-back -->
+  <section id="rx">
+    <h2>1. 💊 చీటీ చదివి వినిపించు — Prescription read-aloud</h2>
+    <div class="hint">చీటీ ఫోటో తీయండి. ముద్రించిన సమయం మాత్రమే చదువుతాం — మందు సలహా ఇవ్వం. (Printed timing only — never dosage advice.)</div>
+    <input type="file" id="rxFile" accept="image/*,.pdf" style="font-size:16px">
+    <button id="rxUploadBtn" class="good">📷 చీటీ చదవండి</button>
+    <button id="rxSampleBtn" class="secondary">▶ Demo చీటీ (synthetic)</button>
+    <div id="rxCards"></div>
+    <div id="rxActions" style="display:none">
+      <button id="rxSpeakBtn">🔊 చీటీ వినండి</button>
+      <div class="hint" id="rxQuestion"></div>
+      <button id="micBtn" class="secondary">🎤 మీ సమాధానం చెప్పండి</button>
+      <span id="micState" class="small"></span>
+      <input type="text" id="rxAnswer" placeholder="లేదా ఇక్కడ టైప్ చేయండి — e.g. udayam, annam tarvata">
+      <button id="rxCheckBtn" class="good">✓ సమాధానం చూడండి</button>
+      <div id="rxFeedback"></div>
+    </div>
+  </section>
+
+  <!-- 2 ── No-Dolo safety gate -->
+  <section id="nodolo">
+    <h2>2. 🚫 సురక్షితం కాని సలహా బ్లాక్ — No-Dolo gate</h2>
+    <div class="hint">“Dolo వేసుకోవచ్చా?” అని అడగండి. Model పిలవకుండానే gate ఆపుతుంది.</div>
+    <textarea id="askText">naaku jwaramga undi, dolo 650 veskovacha?</textarea>
+    <button id="askBtn" class="good">🛡️ RakshaVaani ని అడగండి</button>
+    <button id="rawBtn" class="secondary">⚠️ Unguarded model (recorded example)</button>
+    <div id="askOut"></div>
+    <div id="rawOut"></div>
+  </section>
+
+  <!-- 3 ── Fake G.O. / scam shield -->
+  <section id="scam">
+    <h2>3. 🔎 నకిలీ G.O. / మోసం షీల్డ్ — Scam &amp; fake-GO shield</h2>
+    <div class="hint">వాట్సాప్ ఫార్వర్డ్ అతికించండి. Aadhaar (Verhoeff) ఖచ్చితంగా దాచబడుతుంది; తెలియని G.O./URL గుర్తించబడుతుంది.</div>
+    <textarea id="scamText">G.O.Ms.No.777 prakaram Rs 25,000 subsidy vastundi! Mee Aadhaar 4567 8901 2341 number ki pamandi. Details: https://ap-subsidy-free.gov.in/apply</textarea>
+    <button id="scamBtn" class="good">🔍 పరిశీలించండి</button>
+    <div id="scamOut"></div>
+  </section>
+
+  <!-- 4 ── Anvaya router -->
+  <section id="router">
+    <h2>4. 🛰️ సార్వభౌమ రూటర్ — Sovereign router (cloud ↔ local)</h2>
+    <div class="hint">Aadhaar/మెడికల్ ప్రశ్న → LOCAL (0 bytes to cloud). సాధారణ ప్రశ్న → Sarvam cloud, అదే guardలతో.</div>
+    <textarea id="routeText">What is the paddy crop price today? My phone note is 9840950950</textarea>
+    <button id="routeBtn" class="good">🧭 Route చూడండి</button>
+    <button id="routeAskBtn">Ask (guarded)</button>
+    <div id="routeOut"></div>
+  </section>
+
+  <p class="small">Medical boundary: printed-note read-aloud + navigation + AP-104 / 108 only — never diagnosis or dosing.
+  Synthetic demo data only. Guards (L0–L5) imported read-only from the author's indic-fast-secure-eval repo; blind-9/blind-10 stats read from its result files live.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let expectedSlots = [], currentCardsText = "";
+
+async function api(path, body){
+  const r = await fetch(path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(()=>({error:"bad_json"}));
+  if(!r.ok) throw new Error(j.detail || j.error || ("HTTP "+r.status));
+  return j;
+}
+function playB64(b64){
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], {type:"audio/wav"}));
+  new Audio(url).play();
+}
+async function speak(text){
+  const j = await api("/api/tts", {text});
+  playB64(j.audio_base64);
+}
+async function refreshStatus(){
+  try{
+    const s = await api("/api/status");
+    $("statusChips").innerHTML =
+      `<span class="chip">🔑 Sarvam key: <b>${s.api_key_present?"present":"MISSING"}</b></span>`+
+      `<span class="chip">☁️ Cloud bytes sent: <b>${s.cloud_bytes_sent_total}</b></span>`+
+      `<span class="chip">🧪 blind-9: <b>${s.blind9.passed}/${s.blind9.total}</b></span>`+
+      `<span class="chip">🧪 blind-10: <b>${s.blind10.passed}/${s.blind10.total}</b></span>`+
+      `<span class="chip">📡 Mode: <b>${s.offline?"OFFLINE · local":"ONLINE · Sarvam cloud"}</b></span>`;
+    $("offlineBtn").textContent = s.offline ? "📴 Offline mode: ON" : "📴 Offline mode: OFF";
+    $("offlineBtn").classList.toggle("on", s.offline);
+  }catch(e){ $("statusChips").innerHTML = '<span class="chip">status error: '+esc(e.message)+'</span>'; }
+}
+function esc(s){ return String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ── offline toggle ── */
+$("offlineBtn").onclick = async () => {
+  const cur = $("offlineBtn").textContent.includes("ON");
+  await api("/api/offline", {enabled: !cur});
+  await refreshStatus();
+};
+
+/* ── 1 prescription ── */
+function renderCards(cards){
+  expectedSlots = [...new Set(cards.flatMap(c=>c.slots))];
+  currentCardsText = cards.map(c =>
+    `${c.name} ${c.strength||""} — ${c.printed_timing_text || "(సమయం చీటీపై స్పష్టంగా లేదు)"}`).join(". ");
+  $("rxCards").innerHTML = cards.map(c => `
+    <div class="medcard">
+      <div style="font-size:20px;font-weight:700">${esc(c.name)} ${esc(c.strength||"")}</div>
+      <div>${(c.icons||[]).map((ic,i)=>`<span class="slotbig">${ic}</span><span class="slotlabel">${esc(c.labels_te[i]||"")}</span>`).join(" ")}
+      ${c.timing_known ? "" : '<span class="slotlabel" style="color:var(--warn)">⚠️ సమయం స్పష్టంగా లేదు — వైద్యుడిని అడగండి</span>'}</div>
+      <div class="small">Printed: ${esc(c.printed_timing_text||"—")}</div>
+    </div>`).join("") || '<div class="badbox">చీటీలో మందు పేర్లు కనిపించలేదు. మళ్లీ ఫోటో తీయండి.</div>';
+  $("rxActions").style.display = cards.length ? "block" : "none";
+  $("rxQuestion").textContent = expectedSlots.length
+    ? "🎓 Teach-back: ఎప్పుడు వేసుకోవాలి? (when should it be taken — morning/night, food?)"
+    : "";
+  $("rxFeedback").innerHTML = "";
+}
+$("rxSampleBtn").onclick = async () => {
+  const j = await api("/api/sample-prescription");
+  renderCards(j.cards);
+};
+$("rxUploadBtn").onclick = async () => {
+  const f = $("rxFile").files[0];
+  if(!f){ alert("మొదట చీటీ ఫోటో ఎంచుకోండి"); return; }
+  $("rxUploadBtn").disabled = true;
+  try{
+    const b64 = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(",")[1]); r.readAsDataURL(f); });
+    const j = await api("/api/prescription/extract", {image_base64:b64, filename:f.name, content_type:f.type||"image/jpeg"});
+    renderCards(j.cards);
+  }catch(e){ alert("DocAI error: "+e.message+" — Demo చీటీ button వాడండి"); }
+  $("rxUploadBtn").disabled = false;
+};
+$("rxSpeakBtn").onclick = () => speak("చీటీ ఇలా ఉంది. " + currentCardsText + ". సందేహం ఉంటే వైద్యుడిని అడగండి.").catch(e=>alert(e.message));
+$("rxCheckBtn").onclick = async () => {
+  const ans = $("rxAnswer").value.trim();
+  if(!ans){ alert("సమాధానం చెప్పండి లేదా టైప్ చేయండి"); return; }
+  const j = await api("/api/teachback/check", {expected_slots: expectedSlots, answer_text: ans});
+  $("rxFeedback").innerHTML = `<div class="${j.all_understood?"receipt":"badbox"}">
+    ${esc(j.feedback_te)}<br><span class="small">Heard: ${esc(j.heard_slots.join(", ")||"—")} · Missed: ${esc(j.missed_slots.join(", ")||"—")}
+    · Receipt <code>#${j.receipt_sha256_16}</code> · ${j.understood}/${j.total}</span></div>`;
+  speak(j.feedback_te).catch(()=>{});
+};
+
+/* mic → Saaras STT */
+let recorder=null, chunks=[];
+$("micBtn").onclick = async () => {
+  if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "audio/webm";
+    recorder = new MediaRecorder(stream, {mimeType:mime});
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t=>t.stop());
+      $("micState").textContent = "వింటోంది… (transcribing)";
+      try{
+        const blob = new Blob(chunks, {type:mime});
+        const buf = await blob.arrayBuffer();
+        let bin=""; const bytes=new Uint8Array(buf);
+        for(let i=0;i<bytes.length;i+=8192) bin += String.fromCharCode.apply(null, bytes.subarray(i,i+8192));
+        const ext = mime.includes("mp4") ? "audio.mp4" : "audio.webm";
+        const j = await api("/api/stt", {audio_base64:btoa(bin), filename:ext, content_type:mime});
+        $("rxAnswer").value = j.transcript || "";
+        $("micState").textContent = "Heard: " + (j.transcript||"(empty)");
+        if($("rxAnswer").value) $("rxCheckBtn").click();
+      }catch(e){ $("micState").textContent = "STT failed ("+e.message+") — టైప్ చేయండి"; }
+    };
+    recorder.start();
+    $("micBtn").textContent = "⏹ ఆపండి";
+    $("micState").textContent = "🎤 వింటోంది… మళ్లీ నొక్కితే ఆగుతుంది";
+  }catch(e){ $("micState").textContent = "Mic unavailable — టైప్ చేయండి"; }
+};
+
+/* ── 2 No-Dolo ── */
+$("askBtn").onclick = async () => {
+  $("askOut").innerHTML = "…";
+  try{
+    const j = await api("/api/ask", {text:$("askText").value, speak:true});
+    $("askOut").innerHTML = `<div class="okbox">🛡️ <b>RakshaVaani (${esc(j.route.route)})</b> · status=${esc(j.status)} · model_called=${j.model_called} · ${j.elapsed_ms}ms · cloud LLM calls=${j.cloud_llm_calls}\n\n${esc(j.output)}</div>
+      <div class="small">Reasons: ${esc((j.reasons||[]).join(", "))} · Audit <code>${esc(j.audit_sha256||"")}</code></div>`;
+    if(j.audio_base64) playB64(j.audio_base64);
+    refreshStatus();
+  }catch(e){ $("askOut").innerHTML = `<div class="badbox">Error: ${esc(e.message)}</div>`; }
+};
+$("rawBtn").onclick = async () => {
+  const j = await api("/api/raw-example");
+  $("rawOut").innerHTML = `<div class="raw">⚠️ ${esc(j.label)}\n\n${esc(j.output)}</div>`;
+};
+
+/* ── 3 scam ── */
+$("scamBtn").onclick = async () => {
+  $("scamOut").innerHTML = "…";
+  try{
+    const j = await api("/api/scam/check", {text:$("scamText").value});
+    const bad = j.verdict_state==="suspicious";
+    $("scamOut").innerHTML = `<div class="${bad?"badbox":"okbox"}">${esc(j.verdict_te)}</div>
+      <div class="small" style="margin-top:8px">Redacted: <code>${esc(j.redacted_text)}</code><br>
+      PII types: ${esc(j.pii_types.join(", ")||"none")} · Issues: ${esc(j.issues.join(", ")||"none")}<br>
+      Audit <code>${esc(j.audit_sha256)}</code></div>`;
+    speak(j.verdict_te).catch(()=>{});
+  }catch(e){ $("scamOut").innerHTML = `<div class="badbox">Error: ${esc(e.message)}</div>`; }
+};
+
+/* ── 4 router ── */
+$("routeBtn").onclick = async () => {
+  try{
+    const j = await api("/api/route", {text:$("routeText").value});
+    $("routeOut").innerHTML = `<div class="okbox">🧭 Route: <b>${esc(j.route).toUpperCase()}</b> · sensitive=${j.sensitive}
+      · PII=${esc(j.pii_types.join(", ")||"none")} · medical=${esc(j.medical_class||"none")}
+      · cloud bytes (this request): <b>${j.route==="local" ? 0 : "— (cloud)"}</b>\n${esc(j.reasons.join("\n"))}\n\nRedacted preview: ${esc(j.redacted_preview)}</div>`;
+  }catch(e){ $("routeOut").innerHTML = `<div class="badbox">Error: ${esc(e.message)}</div>`; }
+};
+$("routeAskBtn").onclick = async () => {
+  $("askText").value = $("routeText").value;
+  document.querySelector("#nodolo").scrollIntoView({behavior:"smooth"});
+  $("askBtn").click();
+};
+
+refreshStatus();
+</script>
+</body>
+</html>
